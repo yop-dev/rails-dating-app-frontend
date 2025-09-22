@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { useMutation, useQuery } from '@vue/apollo-composable'
+import { apolloClient } from '@/apollo/client'
 import { 
   LOGIN_USER, 
   REGISTER_USER, 
@@ -15,7 +15,7 @@ export const useAuthStore = defineStore('auth', () => {
   // State
   const user = ref<User | null>(null)
   const token = ref<string | null>(localStorage.getItem('authToken'))
-  const loading = ref(false)
+  const loading = ref(false)  // Always start as false
   const error = ref<string | null>(null)
 
   // Getters
@@ -26,13 +26,15 @@ export const useAuthStore = defineStore('auth', () => {
   const login = async (email: string, password: string) => {
     loading.value = true
     error.value = null
-
+    
     try {
-      const { mutate } = useMutation<LoginResponse>(LOGIN_USER)
-      const result = await mutate({ email, password })
+      const { data } = await apolloClient.mutate({
+        mutation: LOGIN_USER,
+        variables: { email, password }
+      })
       
-      if (result?.data?.loginUser) {
-        const { user: userData, token: authToken } = result.data.loginUser
+      if (data?.loginUser) {
+        const { user: userData, token: authToken } = data.loginUser
         
         // Set user and token
         user.value = userData
@@ -65,29 +67,23 @@ export const useAuthStore = defineStore('auth', () => {
     sexualOrientation: string
     genderInterest: string
     bio: string
-    country?: string
-    state?: string
-    city?: string
+    location: string
     school?: string
   }) => {
     loading.value = true
     error.value = null
 
     try {
-      const { mutate } = useMutation<RegisterResponse>(REGISTER_USER)
-      const result = await mutate(userData)
+      const { data } = await apolloClient.mutate({
+        mutation: REGISTER_USER,
+        variables: userData
+      })
       
-      if (result?.data?.registerUser) {
-        const { user: newUser, token: authToken } = result.data.registerUser
+      if (data?.registerUser) {
+        const { user: newUser } = data.registerUser
         
-        // Set user and token
-        user.value = newUser
-        token.value = authToken
-        
-        // Store token in localStorage
-        localStorage.setItem('authToken', authToken)
-        
-        return { success: true, user: newUser }
+        // Registration successful, now login
+        return await login(userData.email, userData.password)
       } else {
         throw new Error('Registration failed')
       }
@@ -103,17 +99,21 @@ export const useAuthStore = defineStore('auth', () => {
   const fetchCurrentUser = async () => {
     if (!token.value) return
     
+    loading.value = true
     try {
-      const { result, loading: queryLoading } = useQuery<CurrentUserResponse>(CURRENT_USER)
-      loading.value = queryLoading.value
+      const { data } = await apolloClient.query({
+        query: CURRENT_USER
+      })
       
-      if (result.value?.currentUser) {
-        user.value = result.value.currentUser
+      if (data?.currentUser) {
+        user.value = data.currentUser
       }
     } catch (err) {
       console.error('Fetch current user error:', err)
       // If token is invalid, clear it
       logout()
+    } finally {
+      loading.value = false
     }
   }
 
@@ -128,10 +128,8 @@ export const useAuthStore = defineStore('auth', () => {
     error.value = null
   }
 
-  // Initialize: fetch current user if token exists
-  if (token.value) {
-    fetchCurrentUser()
-  }
+  // Don't automatically fetch user on store initialization
+  // This will be handled by the router guard when needed
 
   return {
     // State

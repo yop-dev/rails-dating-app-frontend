@@ -42,7 +42,6 @@ export interface LoginResponse {
 export interface RegisterResponse {
   registerUser: {
     user: User
-    token: string
   }
 }
 
@@ -80,14 +79,12 @@ export const REGISTER_USER = gql`
     $email: String!
     $mobileNumber: String!
     $password: String!
-    $birthdate: String!
+    $birthdate: ISO8601Date!
     $gender: String!
     $sexualOrientation: String!
     $genderInterest: String!
     $bio: String!
-    $country: String
-    $state: String
-    $city: String
+    $location: String!
     $school: String
   ) {
     registerUser(
@@ -101,25 +98,21 @@ export const REGISTER_USER = gql`
       sexualOrientation: $sexualOrientation
       genderInterest: $genderInterest
       bio: $bio
-      country: $country
-      state: $state
-      city: $city
+      location: $location
       school: $school
     ) {
       user {
         id
         firstName
         lastName
-        fullName
         email
+        fullName
         age
         bio
         gender
         genderInterest
         primaryPhotoUrl
-        role
       }
-      token
     }
   }
 `
