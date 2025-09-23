@@ -38,26 +38,41 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   
-  // Load current user if authenticated but no user data (only for protected routes)
-  if (to.meta.requiresAuth && authStore.token && !authStore.user) {
-    try {
-      await authStore.fetchCurrentUser()
-    } catch (error) {
-      // If fetch fails, token is likely invalid, redirect to login
-      return next('/login')
+  console.log('Router guard - token:', !!authStore.token, 'user:', !!authStore.user, 'initialized:', authStore.initialized) // Debug log
+  
+  // Wait for auth initialization to complete
+  if (!authStore.initialized) {
+    console.log('Auth not initialized, waiting...') // Debug log
+    // Wait for initialization to complete
+    const checkInitialized = () => {
+      return new Promise<void>((resolve) => {
+        const check = () => {
+          if (authStore.initialized) {
+            resolve()
+          } else {
+            setTimeout(check, 50) // Check every 50ms
+          }
+        }
+        check()
+      })
     }
+    await checkInitialized()
+    console.log('Auth initialization complete') // Debug log
   }
 
   // Handle guest-only routes (login/register)
   if (to.meta.requiresGuest && authStore.isAuthenticated) {
+    console.log('Guest route but user is authenticated, redirecting to dashboard') // Debug log
     return next('/dashboard')
   }
 
   // Handle protected routes
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    console.log('Protected route but user not authenticated, redirecting to login') // Debug log
     return next('/login')
   }
 
+  console.log('Navigation allowed to:', to.path) // Debug log
   next()
 })
 

@@ -84,7 +84,9 @@ export const REGISTER_USER = gql`
     $sexualOrientation: String!
     $genderInterest: String!
     $bio: String!
-    $location: String!
+    $country: String
+    $state: String
+    $city: String
     $school: String
   ) {
     registerUser(
@@ -98,7 +100,9 @@ export const REGISTER_USER = gql`
       sexualOrientation: $sexualOrientation
       genderInterest: $genderInterest
       bio: $bio
-      location: $location
+      country: $country
+      state: $state
+      city: $city
       school: $school
     ) {
       user {

@@ -15,12 +15,16 @@ export const useAuthStore = defineStore('auth', () => {
   // State
   const user = ref<User | null>(null)
   const token = ref<string | null>(localStorage.getItem('authToken'))
-  const loading = ref(false)  // Always start as false
+  const loading = ref(false)
   const error = ref<string | null>(null)
+  const initialized = ref(false) // Track if we've attempted to load user
 
   // Getters
   const isAuthenticated = computed(() => !!token.value && !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'super_admin')
+  
+  // Helper to check if we have a token but haven't loaded user yet
+  const hasTokenButNoUser = computed(() => !!token.value && !user.value && !loading.value)
 
   // Actions
   const login = async (email: string, password: string) => {
@@ -39,6 +43,7 @@ export const useAuthStore = defineStore('auth', () => {
         // Set user and token
         user.value = userData
         token.value = authToken
+        initialized.value = true
         
         // Store token in localStorage
         localStorage.setItem('authToken', authToken)
@@ -67,7 +72,9 @@ export const useAuthStore = defineStore('auth', () => {
     sexualOrientation: string
     genderInterest: string
     bio: string
-    location: string
+    country?: string
+    state?: string
+    city?: string
     school?: string
   }) => {
     loading.value = true
@@ -97,16 +104,31 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const fetchCurrentUser = async () => {
-    if (!token.value) return
+    console.log('fetchCurrentUser called - token exists:', !!token.value) // Debug log
+    
+    if (!token.value) {
+      console.log('No token found, marking as initialized') // Debug log
+      initialized.value = true
+      return
+    }
     
     loading.value = true
     try {
+      console.log('Making currentUser query...') // Debug log
       const { data } = await apolloClient.query({
-        query: CURRENT_USER
+        query: CURRENT_USER,
+        fetchPolicy: 'network-only' // Always fetch fresh data
       })
+      
+      console.log('currentUser query response:', data) // Debug log
       
       if (data?.currentUser) {
         user.value = data.currentUser
+        console.log('User set successfully:', data.currentUser.email) // Debug log
+      } else {
+        console.log('No currentUser in response, logging out') // Debug log
+        // No user returned, token might be invalid
+        logout()
       }
     } catch (err) {
       console.error('Fetch current user error:', err)
@@ -114,6 +136,7 @@ export const useAuthStore = defineStore('auth', () => {
       logout()
     } finally {
       loading.value = false
+      initialized.value = true
     }
   }
 
@@ -121,6 +144,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     token.value = null
     error.value = null
+    initialized.value = true
     localStorage.removeItem('authToken')
   }
 
@@ -128,8 +152,18 @@ export const useAuthStore = defineStore('auth', () => {
     error.value = null
   }
 
-  // Don't automatically fetch user on store initialization
-  // This will be handled by the router guard when needed
+  // Initialize user if token exists
+  const initializeAuth = async () => {
+    console.log('initializeAuth called - token:', !!token.value, 'initialized:', initialized.value) // Debug log
+    if (token.value && !initialized.value) {
+      await fetchCurrentUser()
+    } else {
+      initialized.value = true
+    }
+  }
+
+  // Auto-initialize when store is created
+  initializeAuth()
 
   return {
     // State
@@ -137,16 +171,19 @@ export const useAuthStore = defineStore('auth', () => {
     token,
     loading,
     error,
+    initialized,
     
     // Getters
     isAuthenticated,
     isAdmin,
+    hasTokenButNoUser,
     
     // Actions
     login,
     register,
     fetchCurrentUser,
     logout,
-    clearError
+    clearError,
+    initializeAuth
   }
 })
