@@ -15,9 +15,9 @@
             v-for="(step, index) in steps"
             :key="index"
             class="step"
-            :class="{ 
-              'active': currentStep === index, 
-              'completed': currentStep > index 
+            :class="{
+              active: currentStep === index,
+              completed: currentStep > index,
             }"
           >
             {{ index + 1 }}
@@ -91,12 +91,8 @@
                 placeholder="Create a strong password"
                 :disabled="authStore.loading"
               />
-              <button
-                type="button"
-                @click="showPassword = !showPassword"
-                class="password-toggle"
-              >
-                {{ showPassword ? '🙈' : '👁️' }}
+              <button type="button" @click="showPassword = !showPassword" class="password-toggle">
+                {{ showPassword ? "🙈" : "👁️" }}
               </button>
             </div>
             <p v-if="errors.password" class="error">{{ errors.password }}</p>
@@ -118,23 +114,6 @@
           </div>
 
           <div class="form-group">
-            <label>Gender</label>
-            <div class="button-group">
-              <button
-                v-for="gender in genderOptions"
-                :key="gender.value"
-                type="button"
-                @click="form.gender = gender.value"
-                :class="['option-btn', { active: form.gender === gender.value }]"
-                :disabled="authStore.loading"
-              >
-                {{ gender.emoji }} {{ gender.label }}
-              </button>
-            </div>
-            <p v-if="errors.gender" class="error">{{ errors.gender }}</p>
-          </div>
-
-          <div class="form-group">
             <label for="sexualOrientation">Sexual Orientation</label>
             <select
               id="sexualOrientation"
@@ -151,6 +130,23 @@
               <option value="other">Other</option>
             </select>
             <p v-if="errors.sexualOrientation" class="error">{{ errors.sexualOrientation }}</p>
+          </div>
+
+          <div class="form-group">
+            <label>Gender</label>
+            <div class="button-group">
+              <button
+                v-for="gender in genderOptions"
+                :key="gender.value"
+                type="button"
+                @click="form.gender = gender.value"
+                :class="['option-btn', { active: form.gender === gender.value }]"
+                :disabled="authStore.loading"
+              >
+                {{ gender.emoji }} {{ gender.label }}
+              </button>
+            </div>
+            <p v-if="errors.gender" class="error">{{ errors.gender }}</p>
           </div>
 
           <div class="form-group">
@@ -223,6 +219,70 @@
           </div>
         </div>
 
+        <!-- Step 4: Upload Photos -->
+        <div v-show="currentStep === 3" class="step-content">
+          <div class="photo-upload-section">
+            <h4>Add Your Photos</h4>
+            <p class="photo-instructions">
+              Upload 1-5 photos. Your first photo will be your main profile picture.
+            </p>
+            
+            <div class="photo-grid">
+              <div 
+                v-for="(photo, index) in photoSlots" 
+                :key="index"
+                class="photo-slot"
+                :class="{ 'has-photo': photo, 'is-primary': index === 0 && photo }"
+              >
+                <div v-if="!photo" class="photo-upload-placeholder">
+                  <input 
+                    :id="`photo-${index}`"
+                    type="file" 
+                    accept="image/*" 
+                    @change="(event) => handlePhotoUpload(event, index)"
+                    class="photo-input"
+                    :disabled="authStore.loading"
+                  />
+                  <label :for="`photo-${index}`" class="photo-label">
+                    <div class="upload-icon">📷</div>
+                    <span v-if="index === 0">Main Photo</span>
+                    <span v-else>Photo {{ index + 1 }}</span>
+                    <div class="required-badge" v-if="index === 0">Required</div>
+                  </label>
+                </div>
+                
+                <div v-else class="photo-preview">
+                  <img :src="photo.preview" :alt="`Photo ${index + 1}`" />
+                  <div class="photo-overlay">
+                    <button 
+                      type="button" 
+                      @click="removePhoto(index)"
+                      class="remove-photo-btn"
+                      :disabled="authStore.loading"
+                    >
+                      ❌
+                    </button>
+                  </div>
+                  <div v-if="index === 0" class="primary-badge">Main Photo</div>
+                </div>
+              </div>
+            </div>
+            
+            <p v-if="errors.photos" class="error">{{ errors.photos }}</p>
+            
+            <div class="photo-tips">
+              <h4>📸 Photo Tips:</h4>
+              <ul>
+                <li>Use high-quality, clear photos</li>
+                <li>Show your face clearly in your main photo</li>
+                <li>Include variety - close-ups and full body</li>
+                <li>Smile and look friendly!</li>
+                <li>Avoid group photos as your main picture</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
         <!-- Error Message -->
         <div v-if="authStore.error" class="error-message">
           {{ authStore.error }}
@@ -241,12 +301,7 @@
           </button>
           <div v-else class="spacer"></div>
 
-          <button
-            type="button"
-            @click="handleNext"
-            :disabled="authStore.loading"
-            class="next-btn"
-          >
+          <button type="button" @click="handleNext" :disabled="authStore.loading" class="next-btn">
             <div v-if="authStore.loading" class="loading">
               <div class="spinner"></div>
               Creating Account...
@@ -269,171 +324,183 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
+import { reactive, ref, computed } from "vue";
+import { useRouter } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
 
-const router = useRouter()
-const authStore = useAuthStore()
+const router = useRouter();
+const authStore = useAuthStore();
 
-const currentStep = ref(0)
-const showPassword = ref(false)
+const currentStep = ref(0);
+const showPassword = ref(false);
 
-const steps = [
-  'Basic Information',
-  'Personal Details', 
-  'Location & Bio'
-]
+const steps = ["Basic Information", "Personal Details", "Location & Bio", "Upload Photos"];
 
 const form = reactive({
-  firstName: '',
-  lastName: '',
-  email: '',
-  mobileNumber: '',
-  password: '',
-  birthdate: '',
-  gender: '',
-  sexualOrientation: '',
-  genderInterest: '',
-  bio: '',
-  location: '',
-  school: ''
-})
+  firstName: "",
+  lastName: "",
+  email: "",
+  mobileNumber: "",
+  password: "",
+  birthdate: "",
+  gender: "",
+  sexualOrientation: "",
+  genderInterest: "",
+  bio: "",
+  location: "",
+  school: "",
+});
+
+// Photo upload state
+const photoSlots = ref(Array(5).fill(null)) // 5 photo slots
+const uploadedPhotos = ref([]) // Store actual File objects for upload
 
 const errors = reactive({
-  firstName: '',
-  lastName: '',
-  email: '',
-  mobileNumber: '',
-  password: '',
-  birthdate: '',
-  gender: '',
-  sexualOrientation: '',
-  genderInterest: '',
-  bio: '',
-  location: ''
-})
+  firstName: "",
+  lastName: "",
+  email: "",
+  mobileNumber: "",
+  password: "",
+  birthdate: "",
+  gender: "",
+  sexualOrientation: "",
+  genderInterest: "",
+  bio: "",
+  location: "",
+  photos: "",
+});
 
 const genderOptions = [
-  { value: 'male', label: 'Male', emoji: '👨' },
-  { value: 'female', label: 'Female', emoji: '👩' },
-  { value: 'non-binary', label: 'Other', emoji: '🏳️‍⚧️' }
-]
+  { value: "male", label: "Male", emoji: "👨" },
+  { value: "female", label: "Female", emoji: "👩" },
+  { value: "gay", label: "Gay", emoji: "🏳️‍🌈" },
+];
 
 const genderInterestOptions = [
-  { value: 'male', label: 'Men' },
-  { value: 'female', label: 'Women' },
-  { value: 'both', label: 'Everyone' }
-]
+  { value: "male", label: "Male" },
+  { value: "female", label: "Female" },
+  { value: "gay", label: "Gay" },
+];
 
 // Calculate max birthdate (must be 18+)
 const maxBirthdate = computed(() => {
-  const date = new Date()
-  date.setFullYear(date.getFullYear() - 18)
-  return date.toISOString().split('T')[0]
-})
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - 18);
+  return date.toISOString().split("T")[0];
+});
 
 const clearErrors = () => {
-  errors.firstName = ''
-  errors.lastName = ''
-  errors.email = ''
-  errors.mobileNumber = ''
-  errors.password = ''
-  errors.birthdate = ''
-  errors.gender = ''
-  errors.sexualOrientation = ''
-  errors.genderInterest = ''
-  errors.bio = ''
-  errors.location = ''
-}
+  errors.firstName = "";
+  errors.lastName = "";
+  errors.email = "";
+  errors.mobileNumber = "";
+  errors.password = "";
+  errors.birthdate = "";
+  errors.gender = "";
+  errors.sexualOrientation = "";
+  errors.genderInterest = "";
+  errors.bio = "";
+  errors.location = "";
+  errors.photos = "";
+};
 
 const validateStep = (step: number) => {
-  clearErrors()
-  let isValid = true
+  clearErrors();
+  let isValid = true;
 
-  console.log(`Validating step ${step}`)
+  console.log(`Validating step ${step}`);
 
   if (step === 0) {
     // Basic Information - simplified validation
     if (!form.firstName.trim()) {
-      errors.firstName = 'First name is required'
-      isValid = false
+      errors.firstName = "First name is required";
+      isValid = false;
     }
     if (!form.lastName.trim()) {
-      errors.lastName = 'Last name is required'
-      isValid = false
+      errors.lastName = "Last name is required";
+      isValid = false;
     }
     if (!form.email.trim()) {
-      errors.email = 'Email is required'
-      isValid = false
+      errors.email = "Email is required";
+      isValid = false;
     }
     if (!form.mobileNumber.trim()) {
-      errors.mobileNumber = 'Mobile number is required'
-      isValid = false
+      errors.mobileNumber = "Mobile number is required";
+      isValid = false;
     }
     if (!form.password.trim()) {
-      errors.password = 'Password is required'
-      isValid = false
+      errors.password = "Password is required";
+      isValid = false;
     }
   } else if (step === 1) {
     // Personal Information
     if (!form.birthdate) {
-      errors.birthdate = 'Date of birth is required'
-      isValid = false
+      errors.birthdate = "Date of birth is required";
+      isValid = false;
     }
     if (!form.gender) {
-      errors.gender = 'Please select your gender'
-      isValid = false
+      errors.gender = "Please select your gender";
+      isValid = false;
     }
     if (!form.sexualOrientation) {
-      errors.sexualOrientation = 'Please select your sexual orientation'
-      isValid = false
+      errors.sexualOrientation = "Please select your sexual orientation";
+      isValid = false;
     }
     if (!form.genderInterest) {
-      errors.genderInterest = 'Please select who you are looking for'
-      isValid = false
+      errors.genderInterest = "Please select who you are looking for";
+      isValid = false;
     }
   } else if (step === 2) {
     // Bio & Location
     if (!form.location.trim()) {
-      errors.location = 'Location is required'
-      isValid = false
+      errors.location = "Location is required";
+      isValid = false;
     }
     if (!form.bio.trim()) {
-      errors.bio = 'Please write something about yourself'
-      isValid = false
+      errors.bio = "Please write something about yourself";
+      isValid = false;
+    }
+  } else if (step === 3) {
+    // Photos
+    const uploadedCount = uploadedPhotos.value.length;
+    if (uploadedCount === 0) {
+      errors.photos = "Please upload at least 1 photo";
+      isValid = false;
+    } else if (uploadedCount > 5) {
+      errors.photos = "You can upload maximum 5 photos";
+      isValid = false;
     }
   }
 
-  console.log(`Step ${step} validation result:`, isValid)
-  return isValid
-}
+  console.log(`Step ${step} validation result:`, isValid);
+  return isValid;
+};
 
 const goBack = () => {
   if (currentStep.value > 0) {
-    currentStep.value--
+    currentStep.value--;
   }
-}
+};
 
 const handleNext = async () => {
-  console.log('handleNext called, currentStep:', currentStep.value)
-  
+  console.log("handleNext called, currentStep:", currentStep.value);
+
   if (!validateStep(currentStep.value)) {
-    console.log('Validation failed')
-    return
+    console.log("Validation failed");
+    return;
   }
 
   if (currentStep.value < steps.length - 1) {
-    console.log('Moving to next step')
-    currentStep.value++
+    console.log("Moving to next step");
+    currentStep.value++;
   } else {
-    console.log('Final step - submitting registration')
-    await handleRegister()
+    console.log("Final step - submitting registration");
+    await handleRegister();
   }
-}
+};
 
 const handleRegister = async () => {
-  authStore.clearError()
+  authStore.clearError();
 
   try {
     const result = await authStore.register({
@@ -448,17 +515,68 @@ const handleRegister = async () => {
       genderInterest: form.genderInterest,
       bio: form.bio,
       location: form.location,
-      school: form.school
-    })
-    
+      school: form.school,
+      photos: uploadedPhotos.value, // Add photos to the payload
+    });
+
     if (result.success) {
-      alert('Registration successful! You are now logged in.')
-      router.push('/dashboard')
+      alert("Registration successful! You are now logged in.");
+      router.push("/dashboard");
     }
   } catch (error) {
-    console.error('Registration error:', error)
+    console.error("Registration error:", error);
   }
-}
+};
+
+// Photo upload functions
+const handlePhotoUpload = (event, index) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  // Validate file type
+  if (!file.type.startsWith('image/')) {
+    errors.photos = 'Please upload only image files';
+    return;
+  }
+
+  // Validate file size (max 5MB)
+  if (file.size > 5 * 1024 * 1024) {
+    errors.photos = 'Image size must be less than 5MB';
+    return;
+  }
+
+  // Create preview URL
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    // Add to photo slots for display
+    photoSlots.value[index] = {
+      file,
+      preview: e.target.result
+    };
+    
+    // Update uploaded photos array
+    updateUploadedPhotos();
+  };
+  reader.readAsDataURL(file);
+  
+  // Clear any previous errors
+  errors.photos = '';
+};
+
+const removePhoto = (index) => {
+  photoSlots.value[index] = null;
+  updateUploadedPhotos();
+  
+  // Reset the file input
+  const input = document.getElementById(`photo-${index}`);
+  if (input) input.value = '';
+};
+
+const updateUploadedPhotos = () => {
+  uploadedPhotos.value = photoSlots.value
+    .filter(slot => slot !== null)
+    .map(slot => slot.file);
+};
 </script>
 
 <style scoped>
@@ -482,8 +600,14 @@ const handleRegister = async () => {
 }
 
 @keyframes slideUp {
-  from { transform: translateY(10px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .register-header {
@@ -534,7 +658,7 @@ const handleRegister = async () => {
 }
 
 .step:not(:last-child)::after {
-  content: '';
+  content: "";
   position: absolute;
   right: -50%;
   width: 100%;
@@ -598,7 +722,9 @@ const handleRegister = async () => {
   color: #374151;
 }
 
-.form-group input, .form-group select, .form-group textarea {
+.form-group input,
+.form-group select,
+.form-group textarea {
   width: 100%;
   padding: 0.75rem 1rem;
   border: 1px solid #d1d5db;
@@ -608,7 +734,9 @@ const handleRegister = async () => {
   font-family: inherit;
 }
 
-.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
   outline: none;
   border-color: #fd5068;
   box-shadow: 0 0 0 3px rgba(253, 80, 104, 0.1);
@@ -747,7 +875,8 @@ const handleRegister = async () => {
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 }
 
-.next-btn:disabled, .back-btn:disabled {
+.next-btn:disabled,
+.back-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -768,7 +897,9 @@ const handleRegister = async () => {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .footer {
@@ -791,5 +922,181 @@ const handleRegister = async () => {
 
 .login-link:hover {
   color: #db2777;
+}
+
+/* Photo Upload Styles */
+.photo-upload-section {
+  text-align: center;
+}
+
+.photo-upload-section h4 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.5rem;
+}
+
+.photo-instructions {
+  color: #6b7280;
+  margin-bottom: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.photo-slot {
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.photo-upload-placeholder {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.photo-input {
+  display: none;
+}
+
+.photo-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px dashed #d1d5db;
+  border-radius: 0.75rem;
+  background: #f9fafb;
+  color: #6b7280;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.photo-label:hover {
+  border-color: #fd5068;
+  background: #fdf2f8;
+  color: #fd5068;
+}
+
+.upload-icon {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.photo-label span {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.required-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #fd5068;
+  color: white;
+  font-size: 0.625rem;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  font-weight: 500;
+}
+
+.photo-preview {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0.75rem;
+}
+
+.photo-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+  border-radius: 0.75rem;
+}
+
+.photo-preview:hover .photo-overlay {
+  opacity: 1;
+}
+
+.remove-photo-btn {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-size: 1.5rem;
+  padding: 0.5rem;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.remove-photo-btn:hover {
+  transform: scale(1.1);
+}
+
+.primary-badge {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  background: #059669;
+  color: white;
+  font-size: 0.625rem;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  font-weight: 500;
+}
+
+.is-primary .photo-label {
+  border-color: #059669;
+  background: #ecfdf5;
+}
+
+.photo-tips {
+  background: rgba(253, 80, 104, 0.05);
+  border: 1px solid rgba(253, 80, 104, 0.2);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  text-align: left;
+  margin-top: 1rem;
+}
+
+.photo-tips h4 {
+  color: #fd5068;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.photo-tips ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.photo-tips li {
+  color: #dc2626;
+  font-size: 0.875rem;
+  margin-bottom: 0.25rem;
 }
 </style>

@@ -1,8 +1,17 @@
-import { ApolloClient, InMemoryCache, createHttpLink } from '@apollo/client/core'
+import { ApolloClient, InMemoryCache } from '@apollo/client/core'
 import { setContext } from '@apollo/client/link/context'
 import { onError } from '@apollo/client/link/error'
+import { createUploadLink } from 'apollo-upload-client'
 
-const httpLink = createHttpLink({
+// Load Apollo error messages in development
+if (import.meta.env.DEV) {
+  import('@apollo/client/dev').then(({ loadErrorMessages, loadDevMessages }) => {
+    loadDevMessages()
+    loadErrorMessages()
+  })
+}
+
+const uploadLink = createUploadLink({
     uri: 'http://localhost:3000/graphql',
 })
 
@@ -37,7 +46,7 @@ const errorLink = onError(({ graphQLErrors, networkError, operation, forward }) 
 })
 
 export const apolloClient = new ApolloClient({
-    link: errorLink.concat(authLink.concat(httpLink)),
+    link: errorLink.concat(authLink.concat(uploadLink)),
     cache: new InMemoryCache(),
     defaultOptions: {
         watchQuery: {

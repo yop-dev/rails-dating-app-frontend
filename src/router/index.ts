@@ -6,7 +6,7 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: '/dashboard'
+      redirect: '/swipe'
     },
     {
       path: '/login',
@@ -22,8 +22,18 @@ const router = createRouter({
     },
     {
       path: '/dashboard',
-      name: 'dashboard',
-      component: () => import('@/views/DashboardView.vue'),
+      redirect: '/swipe'
+    },
+    {
+      path: '/swipe',
+      name: 'swipe',
+      component: () => import('@/views/SwipeView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/matches',
+      name: 'matches',
+      component: () => import('@/views/MatchesView.vue'),
       meta: { requiresAuth: true }
     },
     {
@@ -62,8 +72,8 @@ router.beforeEach(async (to, from, next) => {
 
   // Handle guest-only routes (login/register)
   if (to.meta.requiresGuest && authStore.isAuthenticated) {
-    console.log('Guest route but user is authenticated, redirecting to dashboard') // Debug log
-    return next('/dashboard')
+    console.log('Guest route but user is authenticated, redirecting to swipe') // Debug log
+    return next('/swipe')
   }
 
   // Handle protected routes

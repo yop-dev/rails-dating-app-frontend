@@ -1,5 +1,10 @@
 import { gql } from 'graphql-tag'
 
+// Import Upload scalar type for file uploads
+declare global {
+  type Upload = File
+}
+
 // Types
 export interface User {
   id: string
@@ -88,6 +93,7 @@ export const REGISTER_USER = gql`
     $state: String
     $city: String
     $school: String
+    $photos: [Upload!]!
   ) {
     registerUser(
       firstName: $firstName
@@ -104,6 +110,7 @@ export const REGISTER_USER = gql`
       state: $state
       city: $city
       school: $school
+      photos: $photos
     ) {
       user {
         id

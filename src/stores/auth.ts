@@ -76,6 +76,7 @@ export const useAuthStore = defineStore('auth', () => {
     state?: string
     city?: string
     school?: string
+    photos: File[]
   }) => {
     loading.value = true
     error.value = null
